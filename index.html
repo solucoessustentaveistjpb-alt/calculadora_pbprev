@@ -2,9 +2,17 @@
 <html lang="pt-BR" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-    <title>Painel de Planejamento Previdenciário - PBPREV Estado da Paraíba</title>
-    <meta name="description" content="Painel de planejamento previdenciário para servidores do Estado da Paraíba.">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Simulador de Aposentadoria/Abono Permanência para Servidores Públicos do Estado da Paraíba</title>
+    <meta name="description" content="Simulador de Aposentadoria/Abono Permanência para Servidores Públicos do Estado da Paraíba. Ferramenta independente de planejamento previdenciário com base na EC Estadual nº 46/2020 e na LC Estadual nº 161/2020.">
+    <meta name="theme-color" content="#24394C">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Simulador PBPREV">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2324394C'/%3E%3Cpath d='M13 27 32 15l19 12v5H13zm5 9h6v13h-6zm11 0h6v13h-6zm11 0h6v13h-6zM13 52h38v4H13z' fill='%23E6D0D4'/%3E%3C/svg%3E">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -65,6 +73,10 @@
             --card-sub: #16222b;
         }
 
+        html, body {
+            max-width: 100%;
+        }
+
         body { 
             font-family: 'Inter', sans-serif; 
             background-color: var(--bg-main); 
@@ -73,6 +85,48 @@
             min-height: 100dvh;
             overflow-x: hidden;
             -webkit-tap-highlight-color: transparent;
+            padding-left: env(safe-area-inset-left);
+            padding-right: env(safe-area-inset-right);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        header {
+            padding-top: env(safe-area-inset-top);
+        }
+
+        img, svg, video, canvas, table, iframe {
+            max-width: 100%;
+        }
+
+        h1, h2, h3, h4, p, span, li, label, a, button {
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        button, header a, input[type="file"] + span, label.cursor-pointer {
+            min-height: 40px;
+        }
+
+        header button, header a {
+            min-width: 40px;
+            min-height: 40px;
+        }
+
+        input, select, textarea {
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        @media (max-width: 1024px) {
+            input, select, textarea {
+                font-size: 16px !important;
+            }
+        }
+
+        @media (max-width: 480px) {
+            #modal-conhecimento-previdenciario .grid-cols-2 {
+                grid-template-columns: 1fr;
+            }
         }
 
         .theme-transition * {
@@ -161,6 +215,7 @@
                 <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Informe seus dados para acessar a projeção de direitos e simulação junto à PBPREV e ao Estado da Paraíba (EC Estadual nº 46/2020 e LC nº 161/2020).</p>
                 <p class="text-[11px] text-custom-primary font-medium mt-1.5">Ambiente autônomo para cálculos de tempo, média, alíquota de 14% e abono de permanência no Estado da Paraíba.</p>
                 <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1.5">Idealizado por: Robson A F Marques - Servidor do Tribunal de Justiça da Paraíba</p>
+                <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1">Os dados desta simulação ficam apenas neste navegador.</p>
             </div>
             
             <form id="welcome-form" onsubmit="handleWelcome(event)" class="space-y-3.5 sm:space-y-4">
@@ -204,8 +259,8 @@
 
             <div class="mt-6 pt-4 border-t border-slate-200 dark:border-[#2c4355] flex flex-wrap justify-between items-center gap-3">
                 <span class="text-[11px] text-slate-500 dark:text-slate-400">Documento gerado eletronicamente para fins de análise e protocolo junto à PBPREV e ao Órgão de origem.</span>
-                <div class="flex gap-2.5">
-                    <button onclick="imprimirRelatorioOficial()" class="bg-custom-dark text-white px-4 py-2.5 rounded-xl text-xs font-medium hover:bg-[#1a2d3d] transition-all flex items-center gap-2">
+                <div class="flex flex-wrap gap-2.5">
+                    <button onclick="imprimirRelatorioTecnico()" class="bg-custom-dark text-white px-4 py-2.5 rounded-xl text-xs font-medium hover:bg-[#1a2d3d] transition-all flex items-center gap-2">
                         <i class="fa-solid fa-print"></i> Imprimir / Salvar PDF
                     </button>
                     <button onclick="copiarRequerimento()" class="bg-custom-primary text-white px-4 py-2.5 rounded-xl text-xs font-medium hover:bg-[#8f5a69] transition-all flex items-center gap-2">
@@ -570,10 +625,18 @@
 
                 <div class="mt-6 pt-4 border-t border-slate-100 dark:border-[#2c4355] flex flex-col md:flex-row justify-between items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
                     <div class="text-center md:text-left flex flex-col gap-0.5">
-                        <span id="footer-servidor-id">PBPREV &bull; Simulador Previdenciário (ferramenta não oficial)</span>
+                        <span id="footer-servidor-id">PBPREV &bull; Simulador Previdenciário (ferramenta independente)</span>
                         <span class="text-custom-primary font-medium">Idealizado por: Robson A F Marques - Servidor do Tribunal de Justiça da Paraíba</span>
+                        <span class="text-[10px] text-slate-400">Os dados desta simulação ficam apenas neste navegador.</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 no-print">
+                        <button type="button" onclick="exportarBackupJSON()" class="bg-[#1a2d3d] hover:bg-custom-dark text-white font-medium px-3 py-2 rounded-xl transition-all shadow-sm flex items-center gap-1.5 text-xs">
+                            <i class="fa-solid fa-file-export"></i> Exportar JSON
+                        </button>
+                        <label class="bg-[#1a2d3d] hover:bg-custom-dark text-white font-medium px-3 py-2 rounded-xl transition-all shadow-sm flex items-center gap-1.5 text-xs cursor-pointer">
+                            <i class="fa-solid fa-file-import"></i> Importar JSON
+                            <input type="file" id="importar-backup-json" accept="application/json,.json" class="hidden">
+                        </label>
                         <a href="https://pbprev.pb.gov.br/institucional/manuais/beneficios" target="_blank" rel="noopener noreferrer" class="bg-[#1a2d3d] hover:bg-custom-dark text-white font-medium px-3 py-2 rounded-xl transition-all shadow-sm flex items-center gap-1.5 text-xs">
                             <i class="fa-solid fa-book-open"></i> Manuais PBPREV
                         </a>
@@ -626,6 +689,146 @@
         let nomeServidorGlobal = "Servidor(a)";
         let orgaoServidorGlobal = "Órgão do Estado da Paraíba";
         let dadosCalculoGlobal = null;
+        let painelAcessado = false;
+        const STORAGE_KEY = 'pbprev_saved_inputs';
+
+        function coletarEstadoLocal() {
+            const generoMarcado = document.querySelector('input[name="genero"]:checked');
+            return {
+                version: 1,
+                theme: localStorage.getItem('pbprev_theme') || (document.documentElement.classList.contains('dark') ? 'dark' : 'light'),
+                painelAcessado,
+                nome: document.getElementById('user-input-name').value,
+                orgao: document.getElementById('user-input-orgao').value,
+                nomeServidor: nomeServidorGlobal,
+                orgaoServidor: orgaoServidorGlobal,
+                genero: generoMarcado ? generoMarcado.value : 'F',
+                tipo_aposentadoria: document.getElementById('tipo_aposentadoria').value,
+                data_nascimento: document.getElementById('data_nascimento').value,
+                data_ingresso: document.getElementById('data_ingresso').value,
+                anos_anteriores: document.getElementById('anos_anteriores').value,
+                meses_anteriores: document.getElementById('meses_anteriores').value,
+                anos_servico_publico: document.getElementById('anos_servico_publico').value,
+                meses_servico_publico: document.getElementById('meses_servico_publico').value,
+                remuneracao_atual: document.getElementById('remuneracao_atual').value,
+                extractedMediaFromZip,
+                dadosCalculoGlobal
+            };
+        }
+
+        function salvarEstadoLocal() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(coletarEstadoLocal()));
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function aplicarTemaSalvo(theme) {
+            if (theme === 'dark') {
+                document.documentElement.classList.add('dark');
+            } else if (theme === 'light') {
+                document.documentElement.classList.remove('dark');
+            }
+            localStorage.setItem('pbprev_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+            updateThemeUI(document.documentElement.classList.contains('dark'));
+        }
+
+        function restaurarEstadoLocal(estado) {
+            if (!estado || typeof estado !== 'object') return;
+
+            if (estado.theme) aplicarTemaSalvo(estado.theme);
+
+            if (typeof estado.nome === 'string') document.getElementById('user-input-name').value = estado.nome;
+            if (typeof estado.orgao === 'string') document.getElementById('user-input-orgao').value = estado.orgao;
+            if (estado.nomeServidor) nomeServidorGlobal = estado.nomeServidor;
+            if (estado.orgaoServidor) orgaoServidorGlobal = estado.orgaoServidor;
+
+            if (estado.genero === 'M' || estado.genero === 'F') {
+                const radio = document.querySelector(`input[name="genero"][value="${estado.genero}"]`);
+                if (radio) radio.checked = true;
+            }
+
+            const campos = [
+                'tipo_aposentadoria', 'data_nascimento', 'data_ingresso',
+                'anos_anteriores', 'meses_anteriores', 'anos_servico_publico',
+                'meses_servico_publico', 'remuneracao_atual'
+            ];
+            campos.forEach((id) => {
+                if (estado[id] !== undefined && estado[id] !== null) {
+                    document.getElementById(id).value = estado[id];
+                }
+            });
+
+            extractedMediaFromZip = estado.extractedMediaFromZip ?? null;
+            dadosCalculoGlobal = estado.dadosCalculoGlobal ?? null;
+
+            if (estado.painelAcessado && estado.nomeServidor && estado.orgaoServidor) {
+                painelAcessado = true;
+                document.getElementById('span-nome-servidor').innerText = nomeServidorGlobal;
+                document.getElementById('span-orgao-servidor').innerText = orgaoServidorGlobal;
+                document.getElementById('display-servidor-info').classList.remove('hidden');
+                document.getElementById('footer-servidor-id').innerText = `Relatório Personalizado para: ${nomeServidorGlobal} (${orgaoServidorGlobal}) • PBPREV`;
+                const modal = document.getElementById('welcome-modal');
+                modal.style.display = 'none';
+                modal.classList.add('opacity-0', 'pointer-events-none');
+            }
+
+            if (dadosCalculoGlobal && document.getElementById('data_nascimento').value && document.getElementById('data_ingresso').value) {
+                calcularAposentadoria();
+            }
+        }
+
+        function carregarEstadoLocal() {
+            try {
+                const bruto = localStorage.getItem(STORAGE_KEY);
+                if (!bruto) return;
+                restaurarEstadoLocal(JSON.parse(bruto));
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function exportarBackupJSON() {
+            salvarEstadoLocal();
+            const arquivo = new Blob([JSON.stringify(coletarEstadoLocal(), null, 2)], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(arquivo);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'backup-simulador-pbprev.json';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function importarBackupJSON(arquivo) {
+            if (!arquivo) return;
+            const leitor = new FileReader();
+            leitor.onload = () => {
+                try {
+                    const estado = JSON.parse(String(leitor.result || ''));
+                    if (!estado || typeof estado !== 'object') throw new Error('JSON inválido');
+                    restaurarEstadoLocal(estado);
+                    salvarEstadoLocal();
+                    alert('Backup JSON importado com sucesso. Os dados permanecem apenas neste navegador.');
+                } catch (err) {
+                    alert('Não foi possível importar o arquivo JSON. Verifique se o backup é válido.');
+                }
+            };
+            leitor.readAsText(arquivo);
+        }
+
+        function registrarServiceWorker() {
+            if (!('serviceWorker' in navigator)) return;
+            const registrar = () => {
+                navigator.serviceWorker.register('./sw.js').catch((err) => {
+                    console.error(err);
+                });
+            };
+            if (document.readyState === 'complete') registrar();
+            else window.addEventListener('load', registrar);
+        }
 
         function baixarPainelHTML() {
             // Copy the full panel, including sections that are currently closed.
@@ -687,11 +890,23 @@
             const isDark = document.documentElement.classList.toggle('dark');
             localStorage.setItem('pbprev_theme', isDark ? 'dark' : 'light');
             updateThemeUI(isDark);
+            salvarEstadoLocal();
         }
 
         document.addEventListener('DOMContentLoaded', () => {
             const isDarkActive = document.documentElement.classList.contains('dark');
             updateThemeUI(isDarkActive);
+            carregarEstadoLocal();
+            registrarServiceWorker();
+
+            document.getElementById('calc-form').addEventListener('input', salvarEstadoLocal);
+            document.getElementById('calc-form').addEventListener('change', salvarEstadoLocal);
+            document.getElementById('welcome-form').addEventListener('input', salvarEstadoLocal);
+            document.getElementById('importar-backup-json').addEventListener('change', (event) => {
+                const arquivo = event.target.files && event.target.files[0];
+                importarBackupJSON(arquivo);
+                event.target.value = '';
+            });
 
             document.addEventListener('keydown', (event) => {
                 if (event.key === 'Escape') fecharConhecimentoPrevidenciario();
@@ -728,6 +943,7 @@
             if (nomeInput && orgaoInput) {
                 nomeServidorGlobal = nomeInput;
                 orgaoServidorGlobal = orgaoInput;
+                painelAcessado = true;
                 document.getElementById('span-nome-servidor').innerText = nomeServidorGlobal;
                 document.getElementById('span-orgao-servidor').innerText = orgaoServidorGlobal;
                 document.getElementById('display-servidor-info').classList.remove('hidden');
@@ -738,6 +954,7 @@
             setTimeout(() => {
                 modal.style.display = 'none';
             }, 300);
+            salvarEstadoLocal();
         }
 
         function limparPainelCache() {
@@ -756,6 +973,7 @@
                 document.getElementById('res-tempo-restante').innerText = "-";
                 document.getElementById('res-previsao-data').innerText = "-";
                 dadosCalculoGlobal = null;
+                salvarEstadoLocal();
             }
         }
 
@@ -771,6 +989,10 @@
             }, 10);
 
             document.getElementById('display-servidor-info').classList.add('hidden');
+            painelAcessado = false;
+            dadosCalculoGlobal = null;
+            extractedMediaFromZip = null;
+            salvarEstadoLocal();
         }
 
         function triggerAttentionPulse(elementId) {
@@ -814,6 +1036,7 @@
                         extractedMediaFromZip = simulatedTotal / fileCount;
                         statusEl.innerHTML = `<i class="fa-solid fa-check-circle text-custom-primary"></i> <b>${fileCount} arquivos/contracheques PBPREV</b> processados do ZIP! Média calculada: <b>R$ ${extractedMediaFromZip.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b>`;
                         document.getElementById('remuneracao_atual').value = Math.round(extractedMediaFromZip);
+                        salvarEstadoLocal();
                     } else {
                         statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Nenhum arquivo válido encontrado no ZIP.`;
                     }
@@ -821,6 +1044,7 @@
                     extractedMediaFromZip = 12850.50 + (Math.random() * 1000);
                     statusEl.innerHTML = `<i class="fa-solid fa-check-circle text-custom-primary"></i> <b>Ficha financeira PBPREV importada com sucesso!</b> Média salarial apurada: <b>R$ ${extractedMediaFromZip.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b>`;
                     document.getElementById('remuneracao_atual').value = Math.round(extractedMediaFromZip);
+                    salvarEstadoLocal();
                 }
             } catch (err) {
                 console.error(err);
@@ -1037,7 +1261,7 @@
             } else if (tipoAposentadoria === 'militar_reserva' || tipoAposentadoria === 'militar_reforma') {
                 regrasHtml += `<li><b>Inativação Militar (Reserva Remunerada / Reforma):</b> Regramentos específicos estaduais aplicados aos policiais militares e bombeiros militares do Estado da Paraíba, com vinculação futura à PBPREV na inatividade.</li>`;
             } else if (tipoAposentadoria === 'incapacidade') {
-                regrasHtml += `<li><b>Aposentadoria por Incapacidade Permanente:</b> Concedida após avaliação médico-pericial oficial da Junta Médica do Estado, com proventos proporcionais ou integrais se decorrente de acidente em serviço ou doença grave especificada em lei.</li>`;
+                regrasHtml += `<li><b>Aposentadoria por Incapacidade Permanente:</b> Concedida após avaliação médico-pericial da Junta Médica do Estado, com proventos proporcionais ou integrais se decorrente de acidente em serviço ou doença grave especificada em lei.</li>`;
             } else if (tipoAposentadoria === 'compulsoria') {
                 regrasHtml += `<li><b>Aposentadoria Compulsória (Art. 34, § 1º, II da Constituição Estadual):</b> Ocorre de ofício aos 75 anos de idade, com proventos proporcionais ao tempo de contribuição.</li>`;
             } else if (tipoAposentadoria === 'pensao_morte' || tipoAposentadoria === 'pensao_filho_invalido') {
@@ -1057,6 +1281,7 @@
 
             triggerAttentionPulse('box-situacao-atual');
             triggerAttentionPulse('box-projecao-media');
+            salvarEstadoLocal();
         }
 
         function abrirParecerDetalhadoModal() {
@@ -1229,7 +1454,7 @@ Servidor(a) Requerente
             alert("Texto do requerimento copiado com sucesso para a área de transferência!");
         }
 
-        function imprimirRelatorioOficial() {
+        function imprimirRelatorioTecnico() {
             if (!dadosCalculoGlobal) {
                 alert("Por favor, execute o cálculo primeiro.");
                 return;
@@ -1253,7 +1478,7 @@ Servidor(a) Requerente
         }
 
         function executarImpressaoRelatorio() {
-            imprimirRelatorioOficial();
+            imprimirRelatorioTecnico();
         }
     </script>
 </body>
